@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tabungan Harian - Tracker 7 Hari</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        emerald: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col justify-between selection:bg-emerald-500 selection:text-white">
+
+    <!-- Header / Navbar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-10">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="bg-emerald-600 text-white p-2 rounded-xl shadow-sm">
+                    <i data-lucide="piggy-bank" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg text-slate-900 leading-tight">Tabungan Harian</h1>
+                    <p class="text-xs text-slate-500">Simulasi & Tracker Target 7 Hari</p>
+                </div>
+            </div>
+            <button type="button" onclick="resetForm()" class="text-sm font-medium text-slate-600 hover:text-emerald-600 flex items-center gap-1.5 px-3 py-1.5 rounded-lg hover:bg-slate-100 transition-colors">
+                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                <span class="hidden sm:inline">Reset Data</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-4xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-grow">
+        
+        <!-- Custom Alert / Notification Box -->
+        <div id="alertBox" class="hidden mb-6 p-4 rounded-xl border flex items-start gap-3 transition-all duration-300">
+            <i id="alertIcon" data-lucide="alert-circle" class="w-5 h-5 shrink-0 mt-0.5"></i>
+            <div class="flex-grow">
+                <h3 id="alertTitle" class="text-sm font-semibold">Perhatian</h3>
+                <p id="alertMessage" class="text-sm mt-0.5"></p>
+            </div>
+            <button type="button" onclick="hideAlert()" class="text-slate-400 hover:text-slate-600">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            
+            <!-- Left Column: Input Form (Adaptasi logika input Python) -->
+            <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+                <div class="mb-6">
+                    <h2 class="text-xl font-bold text-slate-900">Data Tabungan Anda</h2>
+                    <p class="text-sm text-slate-500 mt-1">Masukkan profil, target tabungan, dan nominal setoran selama 7 hari.</p>
+                </div>
+
+                <form id="tabunganForm" onsubmit="hitungTabungan(event)" class="space-y-6">
+                    
+                    <!-- Input Nama & Target -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="nama" class="block text-sm font-semibold text-slate-700 mb-1.5">Nama Anda</label>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                                    <i data-lucide="user" class="w-4 h-4"></i>
+                                </div>
+                                <input type="text" id="nama" placeholder="Contoh: Budi Santoso" required
+                                    class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="target" class="block text-sm font-semibold text-slate-700 mb-1.5">Target Tabungan (Rp)</label>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500 font-medium text-sm">
+                                    Rp
+                                </div>
+                                <input type="number" id="target" min="0" step="any" placeholder="500000" required
+                                    class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all">
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr class="border-slate-100">
+
+                    <!-- Input 7 Hari (Loop range(1, 8)) -->
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <label class="block text-sm font-semibold text-slate-700">Setoran Harian (Hari ke-1 s/d ke-7)</label>
+                            <button type="button" onclick="isiContohData()" class="text-xs font-medium text-emerald-600 hover:text-emerald-700 hover:underline">
+                                Isi Contoh Cepat
+                            </button>
+                        </div>
+                        
+                        <div id="dailyInputsContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <!-- Input hari ke-1 sampai ke-7 di-generate otomatis oleh JavaScript -->
+                        </div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <div class="pt-2">
+                        <button type="submit" 
+                            class="w-full bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold py-3 px-6 rounded-xl shadow-sm hover:shadow transition-all flex items-center justify-center gap-2 cursor-pointer">
+                            <i data-lucide="calculator" class="w-5 h-5"></i>
+                            <span>Hitung Total & Status Tabungan</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Right Column: Result Summary & Python Logic Preview -->
+            <div class="lg:col-span-5 space-y-6">
+                
+                <!-- Result Card -->
+                <div id="resultCard" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 transition-all">
+                    <div class="flex items-center justify-between mb-5">
+                        <h2 class="text-lg font-bold text-slate-900">Ringkasan Hasil</h2>
+                        <span id="statusBadge" class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">
+                            Menunggu Input
+                        </span>
+                    </div>
+
+                    <!-- Empty State -->
+                    <div id="emptyState" class="py-10 text-center">
+                        <div class="w-14 h-14 bg-slate-100 text-slate-400 rounded-2xl flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="wallet" class="w-7 h-7"></i>
+                        </div>
+                        <p class="text-sm font-medium text-slate-600">Belum ada perhitungan</p>
+                        <p class="text-xs text-slate-400 mt-1 max-w-xs mx-auto">Lengkapi nama, target, dan nominal tabungan 7 hari di samping, lalu klik tombol hitung.</p>
+                    </div>
+
+                    <!-- Calculated Result Content -->
+                    <div id="resultContent" class="hidden space-y-5">
+                        <!-- User Greeting -->
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                            <p class="text-xs text-slate-500">Penabung</p>
+                            <p id="resNama" class="text-base font-bold text-slate-900 mt-0.5">-</p>
+                        </div>
+
+                        <!-- Progress Bar -->
+                        <div>
+                            <div class="flex justify-between text-xs font-semibold mb-1.5">
+                                <span class="text-slate-600">Persentase Pencapaian</span>
+                                <span id="resPersentase" class="text-emerald-600">0%</span>
+                            </div>
+                            <div class="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
+                                <div id="progressBar" class="bg-emerald-500 h-3 rounded-full transition-all duration-700 ease-out" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Financial Breakdown -->
+                        <div class="space-y-3 pt-1">
+                            <div class="flex justify-between items-center py-2 border-b border-slate-100">
+                                <span class="text-sm text-slate-500">Target Tabungan</span>
+                                <span id="resTarget" class="text-sm font-semibold text-slate-800">Rp 0</span>
+                            </div>
+                            <div class="flex justify-between items-center py-2 border-b border-slate-100">
+                                <span class="text-sm text-slate-500">Total Terkumpul</span>
+                                <span id="resTotal" class="text-base font-bold text-slate-900">Rp 0</span>
+                            </div>
+                            <div class="flex justify-between items-center py-2">
+                                <span id="resSelisihLabel" class="text-sm text-slate-500">Selisih</span>
+                                <span id="resSelisih" class="text-sm font-bold">Rp 0</span>
+                            </div>
+                        </div>
+
+                        <!-- Status Banner -->
+                        <div id="statusBanner" class="p-4 rounded-xl border flex items-center gap-3">
+                            <i id="statusBannerIcon" data-lucide="check-circle-2" class="w-6 h-6 shrink-0"></i>
+                            <div>
+                                <p id="statusBannerTitle" class="text-sm font-bold"></p>
+                                <p id="statusBannerDesc" class="text-xs mt-0.5"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Accordion / Info Referensi Kode Python Asli -->
+                <div class="bg-slate-900 text-slate-300 rounded-2xl p-5 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="code-2" class="w-4 h-4 text-emerald-400"></i>
+                            <span class="text-xs font-semibold text-white tracking-wide uppercase">Referensi Logika Python</span>
+                        </div>
+                        <button type="button" onclick="copyPythonCode()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            <span>Salin Kode</span>
+                        </button>
+                    </div>
+                    <pre id="pythonCodeBlock" class="text-xs font-mono leading-relaxed overflow-x-auto text-slate-300 bg-slate-950/50 p-3.5 rounded-xl border border-slate-800"><code># Program python : Tabungan harian
+print("...TABUNGAN HARIAN...")
+
+nama = input("masukkan nama anda : ")
+target_tabungan = int(input("masukkan target tabungan anda : "))
+total_tabungan = 0
+
+for i in range(1, 8):
+    tabungan_harian = int(input(f"masukkan hari ke-{i} : "))
+    total_tabungan += tabungan_harian
+
+if total_tabungan >= target_tabungan:
+    selisih = total_tabungan - target_tabungan
+    status = "target tercapai"
+else:
+    selisih = target_tabungan - total_tabungan
+    status = "target belom tercapai"
+
+print(f"\nNama: {nama}")
+print(f"Total Tabungan: Rp {total_tabungan:,}")
+print(f"Status: {status} (Selisih: Rp {selisih:,})")</code></pre>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-200 bg-white py-6 mt-12">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+            <p>Aplikasi Web Tabungan Harian &bull; Adaptasi Program Python</p>
+            <p>Siap di-deploy ke <span class="font-semibold text-slate-700">GitHub Pages (github.io)</span></p>
+        </div>
+    </footer>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        // Inisialisasi ikon Lucide
+        lucide.createIcons();
+
+        // Generate 7 input harian secara dinamis (adaptasi for i in range(1, 8))
+        const dailyInputsContainer = document.getElementById('dailyInputsContainer');
+        for (let i = 1; i <= 7; i++) {
+            const wrapper = document.createElement('div');
+            wrapper.innerHTML = `
+                <label for="hari_${i}" class="block text-xs font-medium text-slate-600 mb-1">Hari ke-${i}</label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 text-xs font-medium">
+                        Rp
+                    </div>
+                    <input type="number" id="hari_${i}" min="0" step="any" placeholder="0" required
+                        class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all">
+                </div>
+            `;
+            dailyInputsContainer.appendChild(wrapper);
+        }
+
+        // Format angka ke mata uang Rupiah (Rp)
+        function formatRupiah(angka) {
+            return new Intl.NumberFormat('id-ID', {
+                style: 'currency',
+                currency: 'IDR',
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            }).format(angka);
+        }
+
+        // Menampilkan notifikasi custom (pengganti alert())
+        function showAlert(title, message, type = 'error') {
+            const alertBox = document.getElementById('alertBox');
+            const alertTitle = document.getElementById('alertTitle');
+            const alertMessage = document.getElementById('alertMessage');
+            const alertIcon = document.getElementById('alertIcon');
+
+            alertTitle.textContent = title;
+            alertMessage.textContent = message;
+
+            alertBox.classList.remove('hidden', 'bg-red-50', 'border-red-200', 'text-red-800', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
+            
+            if (type === 'success') {
+                alertBox.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
+                alertIcon.setAttribute('data-lucide', 'check-circle-2');
+            } else {
+                alertBox.classList.add('bg-red-50', 'border-red-200', 'text-red-800');
+                alertIcon.setAttribute('data-lucide', 'alert-circle');
+            }
+            lucide.createIcons();
+        }
+
+        function hideAlert() {
+            document.getElementById('alertBox').classList.add('hidden');
+        }
+
+        // Logika Utama: Adaptasi langsung dari kode Python
+        function hitungTabungan(event) {
+            event.preventDefault();
+            hideAlert();
+
+            try {
+                // 1. Ambil input nama dan target_tabungan
+                const nama = document.getElementById('nama').value.trim();
+                const targetTabungan = parseFloat(document.getElementById('target').value);
+
+                if (!nama) {
+                    showAlert('Nama Kosong', 'Silakan masukkan nama Anda terlebih dahulu.');
+                    return;
+                }
+                if (isNaN(targetTabungan) || targetTabungan <= 0) {
+                    showAlert('Target Tidak Valid', 'Target tabungan harus lebih besar dari Rp 0.');
+                    return;
+                }
+
+                // 2. Loop hari ke-1 sampai ke-7 (for i in range(1, 8))
+                let totalTabungan = 0;
+                for (let i = 1; i <= 7; i++) {
+                    const val = parseFloat(document.getElementById(`hari_${i}`).value);
+                    if (isNaN(val) || val < 0) {
+                        showAlert('Input Harian Tidak Valid', `Nominal tabungan hari ke-${i} tidak boleh kosong atau negatif.`);
+                        return;
+                    }
+                    totalTabungan += val;
+                }
+
+                // 3. Evaluasi kondisi (if total_tabungan >= target_tabungan)
+                let selisih = 0;
+                let statusTercapai = false;
+
+                if (totalTabungan >= targetTabungan) {
+                    selisih = totalTabungan - targetTabungan;
+                    statusTercapai = true;
+                } else {
+                    selisih = targetTabungan - totalTabungan;
+                    statusTercapai = false;
+                }
+
+                // 4. Update tampilan UI Ringkasan
+                tampilkanHasil({
+                    nama,
+                    targetTabungan,
+                    totalTabungan,
+                    selisih,
+                    statusTercapai
+                });
+
+            } catch (error) {
+                showAlert('Terjadi Kesalahan', 'Gagal memproses perhitungan. Periksa kembali input Anda.');
+                console.error(error);
+            }
+        }
+
+        function tampilkanHasil(data) {
+            document.getElementById('emptyState').classList.add('hidden');
+            document.getElementById('resultContent').classList.remove('hidden');
+
+            document.getElementById('resNama').textContent = data.nama;
+            document.getElementById('resTarget').textContent = formatRupiah(data.targetTabungan);
+            document.getElementById('resTotal').textContent = formatRupiah(data.totalTabungan);
+
+            // Hitung persentase progress bar
+            const persentaseAsli = (data.totalTabungan / data.targetTabungan) * 100;
+            const persentaseBar = Math.min(persentaseAsli, 100);
+            document.getElementById('resPersentase').textContent = `${persentaseAsli.toFixed(1)}%`;
+            
+            const progressBar = document.getElementById('progressBar');
+            progressBar.style.width = `${persentaseBar}%`;
+
+            // Elemen status
+            const statusBadge = document.getElementById('statusBadge');
+            const statusBanner = document.getElementById('statusBanner');
+            const statusBannerIcon = document.getElementById('statusBannerIcon');
+            const statusBannerTitle = document.getElementById('statusBannerTitle');
+            const statusBannerDesc = document.getElementById('statusBannerDesc');
+            const resSelisihLabel = document.getElementById('resSelisihLabel');
+            const resSelisih = document.getElementById('resSelisih');
+
+            // Reset kelas warna
+            statusBadge.className = 'px-3 py-1 rounded-full text-xs font-semibold';
+            statusBanner.className = 'p-4 rounded-xl border flex items-center gap-3';
+            progressBar.className = 'h-3 rounded-full transition-all duration-700 ease-out';
+
+            if (data.statusTercapai) {
+                // Status: Target Tercapai!
+                statusBadge.classList.add('bg-emerald-100', 'text-emerald-700');
+                statusBadge.textContent = 'Target Tercapai!';
+
+                progressBar.classList.add('bg-emerald-500');
+
+                resSelisihLabel.textContent = 'Kelebihan Tabungan';
+                resSelisih.textContent = `+ ${formatRupiah(data.selisih)}`;
+                resSelisih.className = 'text-sm font-bold text-emerald-600';
+
+                statusBanner.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-900');
+                statusBannerIcon.setAttribute('data-lucide', 'party-popper');
+                statusBannerIcon.classList.remove('text-amber-600');
+                statusBannerIcon.classList.add('text-emerald-600');
+                statusBannerTitle.textContent = 'Target Tercapai!';
+                statusBannerDesc.textContent = data.selisih > 0 
+                    ? `Luar biasa! Tabungan Anda melebihi target sebesar ${formatRupiah(data.selisih)}.`
+                    : 'Selamat! Tabungan Anda tepat mencapai target yang ditentukan.';
+            } else {
+                // Status: Target Belum Tercapai
+                statusBadge.classList.add('bg-amber-100', 'text-amber-800');
+                statusBadge.textContent = 'Target Belum Tercapai';
+
+                progressBar.classList.add('bg-amber-500');
+
+                resSelisihLabel.textContent = 'Kekurangan Tabungan';
+                resSelisih.textContent = `- ${formatRupiah(data.selisih)}`;
+                resSelisih.className = 'text-sm font-bold text-amber-600';
+
+                statusBanner.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-900');
+                statusBannerIcon.setAttribute('data-lucide', 'trending-up');
+                statusBannerIcon.classList.remove('text-emerald-600');
+                statusBannerIcon.classList.add('text-amber-600');
+                statusBannerTitle.textContent = 'Target Belum Tercapai';
+                statusBannerDesc.textContent = `Tetap semangat! Anda masih membutuhkan ${formatRupiah(data.selisih)} lagi untuk mencapai target.`;
+            }
+
+            lucide.createIcons();
+
+            // Scroll ke hasil pada tampilan mobile
+            if (window.innerWidth < 1024) {
+                document.getElementById('resultCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        }
+
+        // Fitur bantu isi contoh data cepat untuk pengujian
+        function isiContohData() {
+            hideAlert();
+            document.getElementById('nama').value = 'Ahmad Fauzi';
+            document.getElementById('target').value = 350000;
+            const contohHarian = [50000, 45000, 60000, 50000, 40000, 75000, 50000];
+            for (let i = 1; i <= 7; i++) {
+                document.getElementById(`hari_${i}`).value = contohHarian[i - 1];
+            }
+        }
+
+        // Reset seluruh form dan tampilan hasil
+        function resetForm() {
+            hideAlert();
+            document.getElementById('tabunganForm').reset();
+            document.getElementById('emptyState').classList.remove('hidden');
+            document.getElementById('resultContent').classList.add('hidden');
+            
+            const statusBadge = document.getElementById('statusBadge');
+            statusBadge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600';
+            statusBadge.textContent = 'Menunggu Input';
+        }
+
+        // Salin kode Python ke clipboard menggunakan execCommand
+        function copyPythonCode() {
+            const codeText = document.getElementById('pythonCodeBlock').innerText;
+            const tempTextArea = document.createElement('textarea');
+            tempTextArea.value = codeText;
+            document.body.appendChild(tempTextArea);
+            tempTextArea.select();
+            try {
+                document.execCommand('copy');
+                showAlert('Berhasil Disalin', 'Kode Python telah disalin ke clipboard Anda.', 'success');
+            } catch (err) {
+                showAlert('Gagal Menyalin', 'Tidak dapat menyalin kode secara otomatis.');
+            }
+            document.body.removeChild(tempTextArea);
+        }
+    </script>
+</body>
+</html>
